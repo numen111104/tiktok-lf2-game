@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TikTok Gift Controller</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 800px;
+      width: 100%;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .status {
+      padding: 12px 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status.connected {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.disconnected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    .status.connected .status-dot {
+      background: #28a745;
+    }
+
+    .status.disconnected .status-dot {
+      background: #dc3545;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .input-group {
+      margin-bottom: 30px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .gifts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .gift-btn {
+      padding: 15px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .gift-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+    }
+
+    .gift-btn:active {
+      transform: translateY(0);
+    }
+
+    .log {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .log h3 {
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 18px;
+    }
+
+    .log-entry {
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      background: white;
+      border-radius: 6px;
+      font-size: 14px;
+      color: #555;
+      border-left: 3px solid #667eea;
+    }
+
+    .log-entry .time {
+      color: #999;
+      font-size: 12px;
+      margin-right: 10px;
+    }
+
+    .log-entry .gift {
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .log-entry .user {
+      color: #764ba2;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 TikTok Gift Controller</h1>
+    <p class="subtitle">Simulate TikTok Live gifts to spawn characters in Little Fighter 2</p>
+
+    <div id="status" class="status disconnected">
+      <div class="status-dot"></div>
+      <span>Disconnected</span>
+    </div>
+
+    <div class="input-group">
+      <label for="username">Username (leave empty for Anonymous)</label>
+      <input type="text" id="username" placeholder="Enter username...">
+    </div>
+
+    <div class="gifts-grid" id="giftsGrid">
+      <!-- Gift buttons will be populated here -->
+    </div>
+
+    <div class="log">
+      <h3>📋 Event Log</h3>
+      <div id="logEntries"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const statusEl = document.getElementById('status');
+    const usernameInput = document.getElementById('username');
+    const giftsGrid = document.getElementById('giftsGrid');
+    const logEntries = document.getElementById('logEntries');
+
+    const gifts = [
+      'Rosa',
+      'Tiny Diny',
+      'Pumpkin Latte',
+      'Gutab',
+      'Fruit Plate',
+      'Heart Gaze',
+      'Tiny Diny in Love',
+      'Perfume',
+      'S Flowers',
+      'Tiny Diny Hotdog',
+      'Dombra'
+    ];
+
+    // Create gift buttons
+    gifts.forEach(gift => {
+      const btn = document.createElement('button');
+      btn.className = 'gift-btn';
+      btn.textContent = gift;
+      btn.onclick = () => sendGift(gift);
+      giftsGrid.appendChild(btn);
+    });
+
+    // Socket.IO connection status
+    socket.on('connect', () => {
+      statusEl.className = 'status connected';
+      statusEl.innerHTML = '<div class="status-dot"></div><span>Connected</span>';
+      addLog('System', 'Connected to server');
+    });
+
+    socket.on('disconnect', () => {
+      statusEl.className = 'status disconnected';
+      statusEl.innerHTML = '<div class="status-dot"></div><span>Disconnected</span>';
+      addLog('System', 'Disconnected from server');
+    });
+
+    // Send gift event
+    function sendGift(giftName) {
+      const username = usernameInput.value.trim() || null;
+      socket.emit('send_gift', {
+        gift_name: giftName,
+        username: username
+      });
+      addLog(giftName, username || 'Anonymous');
+    }
+
+    // Add log entry
+    function addLog(gift, user) {
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      const time = new Date().toLocaleTimeString();
+      entry.innerHTML = `<span class="time">${time}</span> <span class="gift">${gift}</span> sent by <span class="user">${user}</span>`;
+      logEntries.insertBefore(entry, logEntries.firstChild);
+      
+      // Keep only last 10 entries
+      while (logEntries.children.length > 10) {
+        logEntries.removeChild(logEntries.lastChild);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "tiktok-controller",
+  "version": "1.0.0",
+  "description": "Socket.IO controller to simulate TikTok Live gift events for Little Fighter 2",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.5.4"
+  }
+}

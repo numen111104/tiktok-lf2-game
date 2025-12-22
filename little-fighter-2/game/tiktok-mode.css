@@ -1,0 +1,8 @@
+/* TikTok Mode Styles */
+.panel {
+  display: none !important;
+}
+
+.summary_dialog {
+  display: none !important;
+}
