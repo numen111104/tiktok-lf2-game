@@ -189,8 +189,23 @@
       <span>Disconnected</span>
     </div>
 
+    <!-- TikTok Connection Section -->
+    <div class="input-group"
+        style="padding: 20px; background: #eef2f7; border-radius: 10px; margin-bottom: 20px; border: 1px solid #ddd;">
+        <h3 style="margin-bottom: 10px; color: #e91e63; font-size: 18px;">🔴 Connect to TikTok Live</h3>
+        <label for="tiktokUser">Target Username (without @)</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="tiktokUser" placeholder="Enter username here...">
+            <button id="connectBtn" class="gift-btn"
+                style="background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%); flex-shrink: 0; width: auto;">Connect
+                Live</button>
+        </div>
+        <div id="connectionMsg" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
+    </div>
+
     <div class="input-group">
-      <label for="username">Username (leave empty for Anonymous)</label>
+    <h3 style="margin-bottom: 10px; color: #333; font-size: 18px;">🧪 Manual Test Controls</h3>
+    <label for="username">Simulate User (leave empty for Anonymous)</label>
       <input type="text" id="username" placeholder="Enter username...">
     </div>
 
@@ -211,6 +226,33 @@
     const usernameInput = document.getElementById('username');
     const giftsGrid = document.getElementById('giftsGrid');
     const logEntries = document.getElementById('logEntries');
+
+        // TikTok Connection UI
+        const connectBtn = document.getElementById('connectBtn');
+        const tiktokUser = document.getElementById('tiktokUser');
+        const connMsg = document.getElementById('connectionMsg');
+
+        connectBtn.onclick = () => {
+            const user = tiktokUser.value.trim();
+            if (!user) return alert("Enter TikTok username");
+            socket.emit("connect_tiktok", user);
+            connMsg.textContent = "Connecting to @" + user + "...";
+            connectBtn.disabled = true;
+            connectBtn.textContent = "Connecting...";
+        };
+
+        socket.on("tiktok_status", (data) => {
+            connectBtn.disabled = false;
+            if (data.status === 'connected') {
+                connMsg.innerHTML = `<span style='color:green; font-weight:bold;'>✅ Connected to @${data.username}</span>`;
+                connectBtn.textContent = "Connected";
+                connectBtn.style.background = "#28a745";
+            } else {
+                connMsg.innerHTML = `<span style='color:red; font-weight:bold;'>❌ Error: ${data.message}</span>`;
+                connectBtn.textContent = "Connect Live";
+                connectBtn.style.background = ""; // Reset
+            }
+        });
 
     const gifts = [
       'Rosa',
@@ -238,14 +280,25 @@
     // Socket.IO connection status
     socket.on('connect', () => {
       statusEl.className = 'status connected';
-      statusEl.innerHTML = '<div class="status-dot"></div><span>Connected</span>';
-      addLog('System', 'Connected to server');
+        statusEl.innerHTML = '<div class="status-dot"></div><span>Controller Connected</span>';
+        addLog('System', 'Connected to Controller Server');
     });
 
     socket.on('disconnect', () => {
       statusEl.className = 'status disconnected';
-      statusEl.innerHTML = '<div class="status-dot"></div><span>Disconnected</span>';
-      addLog('System', 'Disconnected from server');
+        statusEl.innerHTML = '<div class="status-dot"></div><span>Controller Disconnected</span>';
+        addLog('System', 'Disconnected from Controller Server');
+    });
+
+        // Listen for server spawning (debug/log)
+        socket.on("tiktok_spawn", (data) => {
+            addLog(`Spawn ID ${data.id}`, "Like System");
+            connMsg.innerHTML += ` <span style='font-size:10px; color:blue'>(Spawned ${data.id})</span>`;
+        });
+
+        socket.on("tiktok_like", (data) => {
+        // Optional: update like counter UI if we had one
+        // connMsg.textContent = `Likes: ${data.total}`;
     });
 
     // Send gift event

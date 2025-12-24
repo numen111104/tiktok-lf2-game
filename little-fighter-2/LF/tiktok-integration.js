@@ -47,8 +47,22 @@ define(["LF/AI"], function (AI) {
       this.socket.on("tiktok_gift", function (data) {
         self.handleGiftEvent(data);
       });
+      
+      this.socket.on("tiktok_spawn", function (data) {
+        self.handleSpawnEvent(data);
+      });
     } catch (error) {
       console.error("Failed to connect to TikTok controller:", error);
+    }
+  };
+  
+  TikTokIntegration.prototype.handleSpawnEvent = function (data) {
+    const charId = data.id;
+    const username = data.username || "System";
+    console.log(`[TikTok] Spawn Event: ID ${charId} for ${username}`);
+
+    if (this.match && this.match.spawn_ai_character && charId) {
+      this.match.spawn_ai_character(charId, username);
     }
   };
 

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0">
+    <title>LF2 TikTok Overlay</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 1080px;
+            height: 1920px;
+            background-image: url('overlay_bg.png');
+            background-size: cover;
+            background-repeat: no-repeat;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            color: white;
+            text-shadow: 4px 4px 0 #000;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Top Header Area - If image has space */
+        .header {
+            height: 200px; /* Adjust based on image */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 40px;
+        }
+        
+        .header h1 {
+            font-size: 48px;
+            color: #00ffff;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        /* Middle Game Area (Transparent) */
+        .game-area {
+            flex-grow: 1;
+            /* Defined by overlay image transparency usually, 
+               but here we just ensure we don't block it if we had BG color */
+        }
+
+        /* Bottom Info Panel */
+        .info-panel {
+            height: 480px; /* Adjust based on image bottom bar */
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            /* Align with the bottom UI slots in the generated image */
+            padding-bottom: 100px;
+        }
+
+        .info-card {
+            background: rgba(0, 20, 60, 0.85);
+            border: 4px solid #4a90e2;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 0 20px rgba(74, 144, 226, 0.3);
+        }
+
+        .label {
+            font-size: 28px;
+            color: #ffd700;
+        }
+
+        .action {
+            font-size: 24px;
+            color: #fff;
+            text-align: right;
+            line-height: 1.5;
+        }
+        
+        .highlight {
+            color: #ff4444;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff; }
+            to { text-shadow: 0 0 20px #00ffff, 0 0 30px #00ffff; }
+        }
+        
+        /* Dynamic Event Popups */
+        .event-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border: 6px solid gold;
+            border-radius: 20px;
+            font-size: 48px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>interactive Battle</h1>
+        </div>
+        
+        <div class="game-area"></div>
+
+        <div class="info-panel">
+            <!-- Matches the expected 3 slots or general bottom area -->
+            
+            <!-- Likes -->
+            <div class="info-card">
+                <div class="label">❤️ LIKES</div>
+                <div class="action">
+                    25 = Bandit<br>
+                    35 = Deep<br>
+                    +10 = Next Char
+                </div>
+            </div>
+
+            <!-- Shares -->
+            <div class="info-card">
+                <div class="label">🔄 SHARE</div>
+                <div class="action">
+                    Spawn <span class="highlight">RUDOLF</span>
+                </div>
+            </div>
+            
+            <!-- Comments -->
+            <div class="info-card">
+                <div class="label">💬 CHAT</div>
+                <div class="action">
+                    Type Name 10x<br>
+                    to Spawn!
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="popup" class="event-popup">
+        EVENT!
+    </div>
+
+    <!-- Connect to Controller to show live events? Optional enhancement -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const popup = document.getElementById('popup');
+        let hideTimeout;
+
+        function showPopup(text) {
+            popup.innerHTML = text;
+            popup.style.opacity = '1';
+            popup.style.transform = 'translate(-50%, -50%) scale(1.1)';
+            
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+                popup.style.opacity = '0';
+                popup.style.transform = 'translate(-50%, -50%) scale(1)';
+            }, 3000);
+        }
+
+        socket.on('tiktok_spawn', (data) => {
+            const name = data.username === 'TikTok Likes' ? 'LIKES GOAL!' : data.username;
+            showPopup(`<div style="color:gold">SPAWNED!</div><div style="font-size:32px; margin-top:10px">${name}</div>`);
+        });
+        
+        // You could add progress bars here consuming 'tiktok_like' events
+    </script>
+</body>
+</html>
